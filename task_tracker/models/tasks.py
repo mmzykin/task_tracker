@@ -32,11 +32,41 @@ class Bug(Task):
 
     def estimate(self) -> float:
         """Оценка: severity * 2 часов."""
-        raise NotImplementedError("TODO: Реализуйте estimate для Bug")
+
+        return self.severity * 2
 
     def label(self) -> str:
         """Метка: [BUG]"""
-        raise NotImplementedError("TODO: Реализуйте label для Bug")
+
+        return "[BUG]"
+
+    def to_dict(self) -> dict:
+        base_d = super().to_dict()
+
+        base_d["severity"] = self.severity
+        base_d["steps_to_reproduce"] = self.steps_to_reproduce
+
+        return base_d
+
+    @classmethod
+    def from_dict(cls, data: dict) -> "Bug":
+        obj = cls(
+            title=data["title"],
+            description=data.get("description", ""),
+            priority=Priority(data["priority"]),
+            severity=data.get("severity", 1),
+            steps_to_reproduce=data.get("steps_to_reproduce", ""),
+        )
+
+        obj._restore_fields(data)
+        return obj
+
+    def _display_lines(self) -> list[str]:
+        lines = super()._display_lines()
+        lines.append(f"  Severity : {self.severity}/10")
+        if self.steps_to_reproduce:
+            lines.append(f"  Steps    : {self.steps_to_reproduce}")
+        return lines
 
 
 class Feature(Task):
@@ -67,11 +97,39 @@ class Feature(Task):
 
     def estimate(self) -> float:
         """Оценка: (business_value + complexity) * 1.5 часов."""
-        raise NotImplementedError("TODO: Реализуйте estimate для Feature")
+
+        return (self.business_value + self.complexity) * 1.5
 
     def label(self) -> str:
         """Метка: [FEATURE]"""
-        raise NotImplementedError("TODO: Реализуйте label для Feature")
+        return "[FEATURE]"
+
+    def to_dict(self) -> dict:
+        base_d = super().to_dict()
+
+        base_d["business_value"] = self.business_value
+        base_d["complexity"] = self.complexity
+
+        return base_d
+
+    @classmethod
+    def from_dict(cls, data: dict) -> "Feature":
+        obj = cls(
+            title=data["title"],
+            description=data.get("description", ""),
+            priority=Priority(data["priority"]),
+            business_value=data.get("business_value", 5),
+            complexity=data.get("complexity", 5),
+        )
+
+        obj._restore_fields(data)
+        return obj
+
+    def _display_lines(self) -> list[str]:
+        lines = super()._display_lines()
+        lines.append(f"  Biz value: {self.business_value}/10")
+        lines.append(f"  Complexity: {self.complexity}/10")
+        return lines
 
 
 class Epic(Task):
@@ -96,8 +154,34 @@ class Epic(Task):
 
     def estimate(self) -> float:
         """Оценка: сумма estimate() подзадач × 1.2 (коэффициент координации)."""
-        raise NotImplementedError("TODO: Реализуйте estimate для Epic")
+        return sum(task.estimate() for task in self.subtasks) * 1.2
 
     def label(self) -> str:
         """Метка: [EPIC]"""
-        raise NotImplementedError("TODO: Реализуйте label для Epic")
+        return "[EPIC]"
+
+    def to_dict(self) -> dict:
+        base_d = super().to_dict()
+        base_d["subtasks"] = [t.to_dict() for t in self.subtasks]
+        return base_d
+
+    @classmethod
+    def from_dict(cls, data: dict) -> "Epic":
+        from task_tracker.models.base import Task
+
+        obj = cls(
+            title=data["title"],
+            description=data.get("description", ""),
+            priority=Priority(data["priority"]),
+        )
+
+        obj._restore_fields(data)
+        obj.subtasks = [Task.from_dict(sub) for sub in data.get("subtasks", [])]
+        return obj
+
+    def _display_lines(self) -> list[str]:
+        lines = super()._display_lines()
+        lines.append(f"  Subtasks : {len(self.subtasks)}")
+        for sub in self.subtasks:
+            lines.append(f"    — {sub.short_display()}")
+        return lines
