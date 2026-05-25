@@ -1,4 +1,4 @@
-"""Перечисления: Status, Priority, Role и допустимые переходы статусов."""
+"""Перечисления: Status, Priority, Role, допустимые переходы статусов и функции from_str."""
 
 from enum import Enum
 
